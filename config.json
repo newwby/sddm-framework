@@ -1,0 +1,7 @@
+{
+  "GITHUB_OWNER": "newwby",
+  "TEMPLATE_REPO": "sddm-template",
+  "LOCAL_PATH": "C:/sddm/repos",
+  "MAX_TOOL_FAILURES": 3,
+  "MAX_RETRIES": 2
+}

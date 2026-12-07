@@ -1,0 +1,4 @@
+# Runtime state. Blank defaults are committed; see README "One-time setup"
+# (git ignores changes to tracked files only after skip-worktree is set).
+denial_log.jsonl
+lock_file.json

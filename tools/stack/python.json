@@ -1,0 +1,7 @@
+{
+  "allow": [
+    "Bash(pytest:*)",
+    "Bash(pip:*)",
+    "Bash(python:*)"
+  ]
+}

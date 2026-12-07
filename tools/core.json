@@ -1,0 +1,13 @@
+{
+  "allow": [
+    "Bash(git:*)",
+    "Bash(gh pr create:*)",
+    "Bash(gh issue view:*)",
+    "Bash(gh issue comment:*)",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+  ]
+}
