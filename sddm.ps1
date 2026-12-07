@@ -32,8 +32,9 @@ $fullName = "$owner/$Repo"
 $repoPath = Join-Path $Path $Repo
 
 # --- Stack selection ---------------------------------------------------------
-$known = @(Get-ChildItem (Join-Path $FrameworkPath 'tools/stack') -Filter '*.json' |
-    ForEach-Object BaseName | Sort-Object)
+# Each folder in stacks/ is a stack. '.core' is imported by every repo, so it isn't offered.
+$known = @(Get-ChildItem (Join-Path $FrameworkPath 'stacks') -Directory -Force |
+    Where-Object Name -NotLike '.*' | ForEach-Object Name | Sort-Object)
 
 if (-not $Stack) {
     Write-Host 'Known stacks:'

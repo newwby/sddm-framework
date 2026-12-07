@@ -1,7 +1,0 @@
-{
-  "deny": [
-    "Bash(gh pr merge:*)",
-    "Bash(git push --force:*)",
-    "WebFetch"
-  ]
-}

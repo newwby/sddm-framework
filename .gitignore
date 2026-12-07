@@ -1,4 +1,4 @@
-# Runtime state. Blank defaults are committed; see README "One-time setup"
-# (git ignores changes to tracked files only after skip-worktree is set).
-denial_log.jsonl
-lock_file.json
+# Runtime state. Blank defaults are force-added once; see README "One-time setup"
+# for skip-worktree, which stops git tracking local changes to them.
+.sddm/run/denial_log.jsonl
+.sddm/run/lock_file.json

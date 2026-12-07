@@ -1,6 +1,0 @@
-{
-  "allow": [
-    "Bash(npm:*)",
-    "Bash(npx:*)"
-  ]
-}

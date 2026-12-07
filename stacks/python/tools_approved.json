@@ -1,0 +1,5 @@
+[
+  "Bash(pytest:*)",
+  "Bash(pip:*)",
+  "Bash(python:*)"
+]
