@@ -16,7 +16,9 @@ Repository for building the spec-driven development model, sharing a template, a
 | `stacks/<stack>/tools_approved.json` | Tools allowed by this stack (JSON array of rules) |
 | `stacks/<stack>/tools_denied.json` | Tools denied by this stack (deny beats allow) |
 | `sddm.ps1` | `sddm new` / `sddm adopt` |
-| `poller.ps1` | Task Scheduler script (milestone 2) |
+| `hooks/tool-limit.ps1` | Claude Code hook that enforces `MAX_TOOL_FAILURES` during poller runs |
+| `poller.ps1` | Task Scheduler script: runs one approved issue, then merges once CI passes |
+| `.sddm/run/poller.log` | Transcript of poller runs that found work (not committed) |
 
 ### `config.json`
 
@@ -25,7 +27,7 @@ Repository for building the spec-driven development model, sharing a template, a
 | `GITHUB_OWNER` | GitHub account that owns SDDM repos |
 | `TEMPLATE_REPO` | Name of the template repo under `GITHUB_OWNER` |
 | `LOCAL_PATH` | Poller clones repos to `LOCAL_PATH/<repo>` |
-| `MAX_TOOL_FAILURES` | Tool denials before an attempt counts as blocked |
+| `MAX_TOOL_FAILURES` | Unapproved tool calls in one issue run before the hook stops Claude |
 | `MAX_RETRIES` | Re-attempts of an issue before it fails |
 
 ## One-time setup (Windows)
@@ -54,3 +56,42 @@ sddm adopt <repo> [-Path <folder>] [-Stack <a,b>]   # add SDDM to an existing re
 - `-Stack` omitted: prompts a numbered pick from `stacks/`.
 - The whole stack folder (and `.core`) is copied to the repo's `.sddm/stacks/`.
 - `adopt` copies template files but keeps any file that already exists (warns).
+
+## Poller
+
+Each run (every minute):
+1. Skips if another run holds the lock (a lock whose process is gone is cleared).
+2. Takes the oldest `sddm:approved` issue, checking repos in `repos.txt` order.
+3. Relabels it `sddm:in-progress`, resets the local clone (`LOCAL_PATH/<repo>`) to `origin/main`.
+4. Reads the issue's `Stacks:` line and resolves tools with the repo's `resolve-tools.ps1`.
+   Without `sddm:write-tests`, edits to `tests/acceptance/` are denied.
+5. Runs `claude -p`. If no PR appears and no tool was denied, resumes the session up to `MAX_RETRIES` times.
+   - **`MAX_TOOL_FAILURES`** is enforced by `hooks/tool-limit.ps1`, a `PermissionRequest` hook passed with `--settings` (poller runs only).
+     In `claude -p`, any call no allow rule covers reaches this hook. It denies the call, counts it for the issue (across retries), and stops Claude at the limit.
+     Calls matching a deny rule (e.g. `gh pr merge`) are refused before the hook and not counted.
+6. Outcome:
+
+| Result | Label | Comment |
+|---|---|---|
+| Usage limit hit | back to `sddm:approved` | yes |
+| No PR, tools denied | `sddm:blocked-tool` | denied tools; also logged to `denial_log.jsonl` |
+| No PR after retries | `sddm:failed` | last result |
+| PR, CI passes | `sddm:done` (squash-merged) | no |
+| PR, CI fails or no checks | `sddm:failed` | yes |
+
+Until a repo has `ci.yml` (milestone 3), `gh pr checks` finds no checks, so every PR ends `sddm:failed`.
+
+### Register with Task Scheduler
+
+Run once in PowerShell, as the account that is signed in to `gh` and `claude`:
+
+```powershell
+$action   = New-ScheduledTaskAction -Execute 'pwsh.exe' `
+    -Argument '-NoProfile -WindowStyle Hidden -File "C:\sddm\framework\poller.ps1"'
+$trigger  = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
+$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable `
+    -ExecutionTimeLimit (New-TimeSpan -Hours 6)
+Register-ScheduledTask -TaskName 'SDDM Poller' -Action $action -Trigger $trigger -Settings $settings
+```
+
+Also disable sleep (Settings > System > Power) so the PC stays reachable.

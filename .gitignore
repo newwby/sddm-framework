@@ -2,3 +2,6 @@
 # for skip-worktree, which stops git tracking local changes to them.
 .sddm/run/denial_log.jsonl
 .sddm/run/lock_file.json
+.sddm/run/poller.log
+.sddm/run/tool_failures.txt
+.sddm/run/hook_settings.json
