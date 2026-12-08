@@ -15,6 +15,7 @@ Repository for building the spec-driven development model, sharing a template, a
 | `stacks/<stack>/` | Selectable stacks: `npm`, `python`, `godot`. Will later hold more than tools, e.g. style guides |
 | `stacks/<stack>/tools_approved.json` | Tools allowed by this stack (JSON array of rules) |
 | `stacks/<stack>/tools_denied.json` | Tools denied by this stack (deny beats allow) |
+| `stacks/<stack>/ci.sh` | Optional. Installs deps and runs `tests/acceptance/` in the repo's `ci.yml` (Ubuntu, from repo root) |
 | `sddm.ps1` | `sddm new` / `sddm adopt` |
 | `hooks/tool-limit.ps1` | Claude Code hook that enforces `MAX_TOOL_FAILURES` during poller runs |
 | `poller.ps1` | Task Scheduler script: runs one approved issue, then merges once CI passes |
@@ -79,7 +80,7 @@ Each run (every minute):
 | PR, CI passes | `sddm:done` (squash-merged) | no |
 | PR, CI fails or no checks | `sddm:failed` | yes |
 
-Until a repo has `ci.yml` (milestone 3), `gh pr checks` finds no checks, so every PR ends `sddm:failed`.
+If a repo has no CI checks, `gh pr checks` finds none, so every PR ends `sddm:failed`.
 
 ### Register with Task Scheduler
 
