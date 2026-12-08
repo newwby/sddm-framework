@@ -36,7 +36,7 @@ function Add-Comment($Repo, $Issue, $Body) {
 
 # Runs claude -p headless. Returns the parsed JSON result, or a stand-in object on failure.
 function Invoke-Claude([string]$Prompt, [string[]]$Allow, [string[]]$Deny, [string]$Resume) {
-    $cli = @('-p', '--output-format', 'json')
+    $cli = @('-p', '--output-format', 'json', '--settings', $hookSettings)
     if ($Resume) { $cli += @('--resume', $Resume) }
     if ($Allow)  { $cli += @('--allowedTools') + $Allow }
     if ($Deny)   { $cli += @('--disallowedTools') + $Deny }
@@ -101,6 +101,17 @@ try {
     $writeTests = 'sddm:write-tests' -in $labels
     if (-not $writeTests) { $deny += @('Edit(tests/acceptance/**)', 'Write(tests/acceptance/**)') }
 
+    # MAX_TOOL_FAILURES: hooks/tool-limit.ps1 counts unapproved tool calls for this issue
+    # (across retries) and stops Claude at the limit. Installed for poller runs only.
+    $env:SDDM_TOOL_FAILURE_FILE = Join-Path $runDir 'tool_failures.txt'
+    $env:SDDM_MAX_TOOL_FAILURES = $config.MAX_TOOL_FAILURES
+    Set-Content $env:SDDM_TOOL_FAILURE_FILE 0
+    $hookSettings = Join-Path $runDir 'hook_settings.json'
+    @{ hooks = @{ PermissionRequest = @(@{ hooks = @(@{
+        type    = 'command'
+        command = "pwsh -NoProfile -File `"$(Join-Path $fw 'hooks/tool-limit.ps1')`""
+    }) }) } } | ConvertTo-Json -Depth 8 | Set-Content $hookSettings -Encoding utf8NoBOM
+
     $prompt = @"
 You are SDDM's headless developer. No human is present. Follow CLAUDE.md.
 
@@ -110,7 +121,6 @@ Task: GitHub issue #$issue in $repo.
 3. Commit, push $branch, and open a pull request with gh pr create. Its body must contain "Closes #$issue".
 
 If a tool you need is denied, comment on the issue with gh issue comment $issue, starting "blocked:" and naming the exact rule needed.
-After $($config.MAX_TOOL_FAILURES) denied tool calls, stop.
 
 Issue title: $($info.title)
 

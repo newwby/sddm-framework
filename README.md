@@ -16,6 +16,7 @@ Repository for building the spec-driven development model, sharing a template, a
 | `stacks/<stack>/tools_approved.json` | Tools allowed by this stack (JSON array of rules) |
 | `stacks/<stack>/tools_denied.json` | Tools denied by this stack (deny beats allow) |
 | `sddm.ps1` | `sddm new` / `sddm adopt` |
+| `hooks/tool-limit.ps1` | Claude Code hook that enforces `MAX_TOOL_FAILURES` during poller runs |
 | `poller.ps1` | Task Scheduler script: runs one approved issue, then merges once CI passes |
 | `.sddm/run/poller.log` | Transcript of poller runs that found work (not committed) |
 
@@ -26,7 +27,7 @@ Repository for building the spec-driven development model, sharing a template, a
 | `GITHUB_OWNER` | GitHub account that owns SDDM repos |
 | `TEMPLATE_REPO` | Name of the template repo under `GITHUB_OWNER` |
 | `LOCAL_PATH` | Poller clones repos to `LOCAL_PATH/<repo>` |
-| `MAX_TOOL_FAILURES` | Tool denials before an attempt counts as blocked |
+| `MAX_TOOL_FAILURES` | Unapproved tool calls in one issue run before the hook stops Claude |
 | `MAX_RETRIES` | Re-attempts of an issue before it fails |
 
 ## One-time setup (Windows)
@@ -65,6 +66,9 @@ Each run (every minute):
 4. Reads the issue's `Stacks:` line and resolves tools with the repo's `resolve-tools.ps1`.
    Without `sddm:write-tests`, edits to `tests/acceptance/` are denied.
 5. Runs `claude -p`. If no PR appears and no tool was denied, resumes the session up to `MAX_RETRIES` times.
+   - **`MAX_TOOL_FAILURES`** is enforced by `hooks/tool-limit.ps1`, a `PermissionRequest` hook passed with `--settings` (poller runs only).
+     In `claude -p`, any call no allow rule covers reaches this hook. It denies the call, counts it for the issue (across retries), and stops Claude at the limit.
+     Calls matching a deny rule (e.g. `gh pr merge`) are refused before the hook and not counted.
 6. Outcome:
 
 | Result | Label | Comment |
